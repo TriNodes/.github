@@ -90,7 +90,7 @@ jobs:
 | `pr-title-lint.yml` | Validate the PR title against Conventional Commits | — | `pull-requests: read` |
 | `auto-merge.yml` | Squash-merge PRs labelled `automerge` | — | `contents: write`, `pull-requests: write` |
 
-Workflows that only run **in this repository**: `health-check.yml` (weekly organization audit) and `self-security.yml` (runs `security.yml` against this repo).
+Workflows that only run **in this repository**: `health-check.yml` (weekly organization audit) and `self-security.yml` (runs `security.yml` against this repo), and `self-sync-labels.yml` (runs `sync-labels.yml` against this repo).
 
 > [!NOTE]
 > A called workflow can never receive more permissions than its caller grants. That is why `release.yml`, `security.yml` and others document the permissions the caller must declare.
