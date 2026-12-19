@@ -72,7 +72,7 @@ flowchart LR
 - Dangerous permissions (`contents: write`, `id-token: write`, `write-all`) require a written justification in the workflow file or the pull request that adds them
 - The security suite must remain enabled
 - CI/CD must pass before merging
-- Branch protection (or a ruleset) must be enforced on the default branch wherever the organization's GitHub plan supports it (it is not available on private repositories of the Free plan; there, changes still go through pull requests by convention and CODEOWNERS review is requested automatically)
+- Enforce branch protection or a ruleset where the GitHub plan supports it. For private repositories on Free, use pull requests by convention and request reviewers manually.
 
 ---
 
@@ -84,7 +84,7 @@ All repositories must comply with:
 - [Contributing](https://github.com/TriNodes/.github/blob/main/.github/CONTRIBUTING.md)
 - [Security Policy](https://github.com/TriNodes/.github/blob/main/.github/SECURITY.md)
 - [Architecture Guidelines](https://github.com/TriNodes/.github/blob/main/.github/ARCHITECTURE_GUIDELINES.md)
-- `CODEOWNERS` using real GitHub teams or users
+- `CODEOWNERS` listing eligible teams or users in repositories where GitHub supports code owners
 - CI/CD requirements
 - These governance rules
 

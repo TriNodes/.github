@@ -15,7 +15,7 @@ name: Reusable Release
 #            contents: write
 #          uses: TriNodes/.github/.github/workflows/release.yml@main
 #          with:
-#            bump: minor   # patch (default) | minor | major
+#            bump: minor   # patch (default) | minor | major | build | none
 #
 # 2. The calling repository needs `package.json` and `package-lock.json`,
 #    otherwise `npm ci` has nothing to install.
@@ -28,7 +28,7 @@ on:
   workflow_call:
     inputs:
       bump:
-        description: Version increment to apply (patch, minor or major)
+        description: Version increment (patch, minor, major) or skip publishing (build, none)
         type: string
         default: patch
       node_version:
@@ -42,6 +42,7 @@ permissions:
 jobs:
   release:
     name: Release
+    if: inputs.bump != 'build' && inputs.bump != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

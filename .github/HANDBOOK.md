@@ -34,7 +34,7 @@ All new repositories must:
 
 - Use a TriNodes template
 - Call the required reusable workflows (CI, security, label sync)
-- Include a `CODEOWNERS` file that uses real GitHub teams (for example `@TriNodes/it-development-team`)
+- In public repositories, include a `CODEOWNERS` file listing teams or users with write access
 - Include a `.github/dependabot.yml`
 - Include documentation (README with setup instructions)
 - Have secret scanning, push protection and branch protection enabled, wherever the GitHub plan supports them for that repository (see the [Security Policy](https://github.com/TriNodes/.github/blob/main/.github/SECURITY.md#-security-requirements-for-all-repositories))
@@ -49,7 +49,7 @@ See the [README](https://github.com/TriNodes/.github/blob/main/.github/README.md
 - Follow the commit standards
 - Write tests
 - Open a pull request
-- Request review from CODEOWNERS
+- Request review manually in private repositories on Free. GitHub can request code-owner reviews in public repositories.
 
 ---
 
@@ -58,7 +58,7 @@ See the [README](https://github.com/TriNodes/.github/blob/main/.github/README.md
 - Add the `bump:*` label to the pull request
 - The release workflow bumps the version, tags it and publishes a GitHub Release with generated notes
 - Maintainers approve major and minor releases
-- Production deploys run behind the `production` environment, which can require manual approval
+- The shared deploy workflows target GitHub environments. On GitHub Free, configure environment secrets and required reviewers in public repositories. For private Free repositories, use a manual dispatch with repository secrets if you need a release gate.
 
 ---
 

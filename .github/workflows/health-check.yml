@@ -13,7 +13,7 @@ name: Organization Health Check
 #                               - secret   ORG_AUDIT_TOKEN: fine-grained token (or GitHub App
 #                                 token) with read access to Contents, Metadata and
 #                                 Administration, plus write access to Issues on the report repo
-#                               - variable HEALTH_REPORT_REPO: a PRIVATE repository (owner/name)
+#                               - variable HEALTH_REPORT_REPO: a private repository in this organization (owner/name)
 #                                 where the report issue is kept
 #                             Nothing is written to the (public) job summary in this mode.
 
@@ -42,7 +42,7 @@ jobs:
         env:
           DEFAULT_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
 
           private_mode=false
           if [ -n "$AUDIT_TOKEN" ] && [ -n "$REPORT_REPO" ]; then
@@ -78,37 +78,54 @@ jobs:
             echo "|---|---|:-:|:-:|:-:|:-:|"
           } > report.md
 
-          mark() { if [ "$1" = "yes" ]; then echo "✅"; elif [ "$1" = "n/a" ]; then echo "➖"; else echo "❌"; fi; }
+          mark() {
+            case "$1" in
+              yes) echo "✅" ;;
+              no) echo "❌" ;;
+              n/a) echo "➖" ;;
+              unknown) echo "❔" ;;
+            esac
+          }
 
           gh repo list "$ORG" --limit 200 --no-archived --source "${visibility_flag[@]}" \
             --json name,visibility,defaultBranchRef \
             --jq '.[] | select(.name != ".github") | [.name, .visibility, (.defaultBranchRef.name // "")] | @tsv' > repos.tsv
 
           problems=0
+          unverified=0
           while IFS=$'\t' read -r name visibility branch; do
-            tree=$(gh api "repos/$ORG/$name/git/trees/HEAD?recursive=1" --jq '.tree[].path' 2>/dev/null || true)
+            if tree=$(gh api "repos/$ORG/$name/git/trees/HEAD?recursive=1" \
+              --jq 'if .truncated then error("incomplete tree") else .tree[].path end' 2>/dev/null); then
+              has() { grep -Eq "$1" <<< "$tree" && echo yes || echo no; }
+              codeowners=$(has '^(CODEOWNERS|\.github/CODEOWNERS|docs/CODEOWNERS)$')
+              workflows=$(has '^\.github/workflows/.+\.ya?ml$')
+              dependabot=$(has '^\.github/dependabot\.ya?ml$')
+            else
+              codeowners=unknown
+              workflows=unknown
+              dependabot=unknown
+            fi
 
-            has() { grep -Eq "$1" <<< "$tree" && echo yes || echo no; }
-            codeowners=$(has '^(CODEOWNERS|\.github/CODEOWNERS|docs/CODEOWNERS)$')
-            workflows=$(has '^\.github/workflows/.+\.ya?ml$')
-            dependabot=$(has '^\.github/dependabot\.ya?ml$')
-
-            protection=no
-            if [ -z "$AUDIT_TOKEN" ]; then
-              protection=n/a
-            elif [ -n "$branch" ]; then
+            protection=unknown
+            if [ -n "$AUDIT_TOKEN" ] && [ -n "$branch" ]; then
               if err=$(gh api "repos/$ORG/$name/branches/$branch/protection" 2>&1 > /dev/null); then
                 protection=yes
-              elif grep -q "Upgrade to GitHub Pro" <<< "$err"; then
-                # The plan does not offer branch protection for this repository: not a gap we can close.
+              elif grep -Eqi 'Upgrade to GitHub (Pro|Team)' <<< "$err"; then
                 protection=n/a
-              elif [ "$(gh api "repos/$ORG/$name/rules/branches/$branch" --jq 'length' 2>/dev/null || echo 0)" -gt 0 ]; then
-                protection=yes
+              elif rules=$(gh api "repos/$ORG/$name/rules/branches/$branch" --jq 'length' 2>/dev/null); then
+                if [ "$rules" -gt 0 ]; then
+                  protection=yes
+                elif grep -q 'HTTP 404' <<< "$err"; then
+                  protection=no
+                fi
               fi
             fi
 
             for v in "$codeowners" "$workflows" "$dependabot" "$protection"; do
-              [ "$v" = "no" ] && problems=$((problems + 1))
+              case "$v" in
+                no) problems=$((problems + 1)) ;;
+                unknown) unverified=$((unverified + 1)) ;;
+              esac
             done
 
             echo "| \`$name\` | $visibility | $(mark "$codeowners") | $(mark "$workflows") | $(mark "$dependabot") | $(mark "$protection") |" >> report.md
@@ -121,8 +138,9 @@ jobs:
           {
             echo
             echo "**Open gaps:** $problems"
+            echo "**Unverified checks:** $unverified"
             echo
-            echo "➖ = not applicable (for example branch protection is not offered by the GitHub plan for private repositories)."
+            echo "➖ = not applicable on the repository’s GitHub plan. ❔ = could not verify."
             echo
             echo "_Issue templates, the pull request template, the Code of Conduct, Security Policy and Support guide are inherited from \`$ORG/.github\`, so they are not checked per repository._"
           } >> report.md
@@ -139,8 +157,16 @@ jobs:
           DEFAULT_TOKEN: ${{ github.token }}
           THIS_REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
+
           if [ "$PRIVATE_MODE" = "true" ]; then
             export GH_TOKEN="$AUDIT_TOKEN"
+            if [[ ! "$REPORT_REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] ||
+              ! destination=$(gh api "repos/$REPORT_REPO" --jq '[.visibility, .owner.login] | join(" ")' 2>/dev/null) ||
+              [[ "${destination,,}" != "private ${ORG,,}" ]]; then
+              echo "::error::Private audit requires a verified private report repository in this organization."
+              exit 1
+            fi
             export GH_REPO="$REPORT_REPO"
           else
             export GH_TOKEN="$DEFAULT_TOKEN"
@@ -157,6 +183,5 @@ jobs:
             gh issue edit "$existing" --body-file report.md
           else
             gh issue create --title "$title" --body-file report.md --label health-check \
-              || gh issue create --title "$title" --body-file report.md \
-              || echo "::warning::Could not create the report issue (are issues enabled on the target repository?)."
+              || gh issue create --title "$title" --body-file report.md
           fi
