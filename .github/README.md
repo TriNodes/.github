@@ -17,7 +17,7 @@ Not everything here is applied the same way. GitHub **inherits** some files auto
 ```mermaid
 flowchart LR
   subgraph ORG["TriNodes/.github (this repository)"]
-    A["🏛️ Community health<br/>Code of Conduct · Contributing<br/>Governance · Security · Support"]
+    A["🏛️ Community health<br/>Code of Conduct · Contributing<br/>Security · Support"]
     B["📝 Issue forms<br/>🔀 Pull request template"]
     C["⚙️ Reusable workflows<br/>ci · lint · test · security<br/>release · deploy · sync-labels · stale"]
     D["🏷️ labels.json"]
@@ -37,12 +37,12 @@ flowchart LR
 
 | Area | Files | Reaches other repositories… |
 |---|---|---|
-| 🏛️ Community health | `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `SECURITY.md`, `SUPPORT.md` | **Automatically** (public and private repos) when the repo has no file of its own |
+| 🏛️ Community health | `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `SUPPORT.md` | **Automatically** (public and private repos) when the repo has no file of its own |
 | 📝 Issue forms | `ISSUE_TEMPLATE/` (`bug_report`, `feature_request`, `task`, `question`, `config`) | **Automatically**, as long as the repo has no `ISSUE_TEMPLATE` folder of its own |
 | 🔀 Pull request template | `pull_request_template.md` | **Automatically** |
 | ⚙️ Reusable workflows | `workflows/*.yml` | **Opt-in** — each repo calls them with `uses:` |
 | 🏷️ Labels | `labels.json` | **Opt-in** — through `sync-labels.yml` |
-| 📚 Reference docs | `STANDARDS.md`, `HANDBOOK.md`, `ARCHITECTURE_GUIDELINES.md` | Read on GitHub; linked from the other documents |
+| 📚 Reference docs | `STANDARDS.md`, `HANDBOOK.md`, `ARCHITECTURE_GUIDELINES.md`, `GOVERNANCE.md` | Read on GitHub; linked from the other documents |
 | 👥 Code owners | `CODEOWNERS` | **This repository only** — GitHub does not inherit `CODEOWNERS` |
 | 🏢 Organization profile | `profile/README.md` | Rendered on [github.com/TriNodes](https://github.com/TriNodes) |
 
@@ -80,7 +80,7 @@ jobs:
 | `lint.yml` | `npm run lint` | `node_version` | `contents: read` |
 | `test.yml` | `npm test` + upload of test results | `node_version` | `contents: read` |
 | `security.yml` | CodeQL, dependency review, `npm audit`, OSV, Gitleaks, sensitive-file and workflow-permission scans | `languages`, `advanced_security`, `enable_osv`, `audit_level` | `contents: read`, `actions: read`, `security-events: write`, `issues: write` |
-| `release.yml` | Version bump, tag and GitHub Release | `bump`, `node_version` | `contents: write` |
+| `release.yml` | Version bump, tag and GitHub Release (`build` and `none` skip publishing) | `bump`, `node_version` | `contents: write` |
 | `sync-labels.yml` | Sync `labels.json` and report orphan labels | `report_orphans` | `issues: write` |
 | `deploy-staging.yml` | Build a static export and deploy over FTPS | `ftp_dir`, `output_dir`, `build_command`, `protocol` | `contents: read` + `FTP_*` secrets |
 | `deploy-production.yml` | Same as staging, behind the `production` environment | same as staging | `contents: read` + `FTP_*` secrets |
@@ -112,10 +112,10 @@ flowchart LR
   R --> D["deploy-staging → deploy-production"]
 ```
 
-- **Security suite** — see [`security.yml`](workflows/security.yml). CodeQL and dependency review upload to *Code scanning*, which on **private** repositories requires GitHub Advanced Security; they are skipped there unless `advanced_security: true`. Dependency review also needs the **Dependency graph** enabled in the repository settings (Settings → Advanced Security).
+- **Security suite** — see [`security.yml`](workflows/security.yml). CodeQL uploads to *Code scanning*. Dependency review checks changes to dependencies in pull requests and requires the **Dependency graph**. On private repositories, leave `advanced_security: false` on GitHub Free. The remaining checks can run within the organization’s included Actions quota.
 - **Label governance** — `sync-labels.yml` keeps every repository aligned with [`labels.json`](labels.json) and opens one (deduplicated) issue when a repository has labels that are not in the catalogue.
 - **Workflow governance** — the workflow-permissions scan flags missing `permissions:` blocks and `write-all`, and lists every `contents: write` / `id-token: write` so it can be justified (see [GOVERNANCE](GOVERNANCE.md)).
-- **Organization health** — `health-check.yml` audits every repository weekly and keeps a single open `health-check` issue up to date.
+- **Organization health** — `health-check.yml` audits public repositories weekly and keeps one report issue up to date. Private repository reporting is opt-in.
 
 ---
 
@@ -123,9 +123,9 @@ flowchart LR
 
 1. Create the repository from a TriNodes template (see the [Handbook](HANDBOOK.md)).
 2. Add a `ci.yml`, `security.yml` and `sync-labels.yml` caller workflow (snippets above).
-3. Add a `.github/dependabot.yml` and a `.github/CODEOWNERS` that uses real GitHub teams (for example `@TriNodes/it-development-team`).
-4. Enable branch protection (or a ruleset) on `main`: required status checks, required CODEOWNERS review, no force-push. *Private repositories on the GitHub Free plan cannot use branch protection; in that case work through pull requests by convention.*
-5. Enable secret scanning + push protection in the repository settings.
+3. Add a `.github/dependabot.yml`. In public repositories, add a `.github/CODEOWNERS` file listing users or teams with write access.
+4. On public repositories, configure branch protection or a ruleset with the checks and reviews your project needs. On private repositories using GitHub Free, work through pull requests by convention and ask reviewers directly.
+5. Enable secret scanning and push protection in public repositories. Use the compatible secret checks in `security.yml` for private repositories on Free.
 
 ---
 
@@ -133,7 +133,7 @@ flowchart LR
 
 - Every change goes through a pull request reviewed by [CODEOWNERS](CODEOWNERS).
 - Consumers reference `@main`, so a merge here changes behaviour everywhere. Prefer small, backward-compatible changes and add new inputs with safe defaults.
-- `health-check.yml` needs an optional `ORG_AUDIT_TOKEN` secret (a fine-grained token or GitHub App with read-only *Contents*, *Metadata* and *Administration* on the repositories to audit). Without it only public repositories are audited.
+- For private auditing, `health-check.yml` needs both `ORG_AUDIT_TOKEN` (read access to Contents, Metadata and Administration for audited repositories and Issues write access for the destination) and `HEALTH_REPORT_REPO` (a private repository in this organization). The workflow verifies the destination before publishing and keeps the private report out of the public job summary.
 
 ---
 

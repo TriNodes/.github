@@ -74,7 +74,7 @@ The pull request **title** is validated against the same convention. The full li
 
 ### 5. Request review
 
-Files are assigned to reviewers automatically through `CODEOWNERS`. Keep pull requests small and focused; do not mix unrelated changes or formatting-only changes with logic changes.
+GitHub requests reviewers through `CODEOWNERS` where the feature is available. For private repositories on Free, request reviewers manually. Keep pull requests small and focused; do not mix unrelated changes or formatting-only changes with logic changes.
 
 ---
 

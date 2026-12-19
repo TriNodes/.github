@@ -75,7 +75,7 @@ All pull requests must:
 - Reference related issues (if applicable)
 - Include appropriate labels
 - Pass all CI checks
-- Receive approval from CODEOWNERS
+- Request code-owner approval where supported. In private repositories on Free, request a reviewer manually.
 - Follow commit and branch naming standards
 - Include a version-bump label when applicable
 - Avoid mixing unrelated changes
@@ -95,7 +95,7 @@ TriNodes uses **[SemVer](https://semver.org)** across all Node-based projects:
 | `bump:build` | Changes that do not affect runtime (CI, docs, configs) | `ci:` / `docs:` / `chore:` |
 | `bump:none` | No version bump required | — |
 
-Exactly one `bump:*` label should be on a pull request. The reusable [`release.yml`](https://github.com/TriNodes/.github/blob/main/.github/workflows/release.yml) workflow takes the bump level as an input (`patch` by default), so the calling repository maps the label to that input.
+Choose one `bump:*` label. The calling repository maps `bump:patch`, `bump:minor` and `bump:major` to `patch`, `minor` and `major`. Map `bump:build` and `bump:none` to `build` and `none` to skip versioning, tags and publication. The reusable [`release.yml`](https://github.com/TriNodes/.github/blob/main/.github/workflows/release.yml) defaults to `patch` when the caller omits `bump`, so pass the mapped value explicitly.
 
 ---
 
