@@ -61,14 +61,22 @@ name: CI
 
 on:
   pull_request:
-  push:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci:
+    if: github.event.pull_request.draft == false
     uses: TriNodes/.github/.github/workflows/ci.yml@main
     with:
       node_version: "22"
@@ -123,9 +131,30 @@ flowchart LR
 
 1. Create the repository from a TriNodes template (see the [Handbook](HANDBOOK.md)).
 2. Add a `ci.yml`, `security.yml` and `sync-labels.yml` caller workflow (snippets above).
-3. Add a `.github/dependabot.yml`. In public repositories, add a `.github/CODEOWNERS` file listing users or teams with write access.
+3. Add a `.github/dependabot.yml`, monthly and grouped (example below), to save Actions minutes. In public repositories, add a `.github/CODEOWNERS` file listing users or teams with write access.
 4. On public repositories, configure branch protection or a ruleset with the checks and reviews your project needs. On private repositories using GitHub Free, work through pull requests by convention and ask reviewers directly.
 5. Enable secret scanning and push protection in public repositories. Use the compatible secret checks in `security.yml` for private repositories on Free.
+
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns:
+          - "*"
+```
 
 ---
 

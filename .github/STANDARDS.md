@@ -140,8 +140,6 @@ name: Sync labels
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
 
 permissions:
   contents: read
