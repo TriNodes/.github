@@ -35,6 +35,10 @@ on:
         description: Node.js version
         type: string
         default: "22"
+      ref:
+        description: Branch to release from (empty = the ref that triggered the caller)
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -67,6 +71,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-node@v7
         with:
@@ -97,6 +102,7 @@ jobs:
         id: bump
         env:
           BUMP: ${{ inputs.bump }}
+          TARGET_BRANCH: ${{ inputs.ref || github.ref_name }}
         run: |
           set -e
           npm version "$BUMP" --no-git-tag-version
@@ -111,8 +117,8 @@ jobs:
               exit 1
             fi
             attempt=$((attempt + 1))
-            git fetch origin "${GITHUB_REF_NAME}"
-            git rebase "origin/${GITHUB_REF_NAME}"
+            git fetch origin "${TARGET_BRANCH}"
+            git rebase "origin/${TARGET_BRANCH}"
           done
 
           git tag -a "v${new_version}" -m "v${new_version}"
