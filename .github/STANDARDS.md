@@ -92,10 +92,10 @@ TriNodes uses **[SemVer](https://semver.org)** across all Node-based projects:
 | `bump:major` | Breaking changes | `feat!:` / `BREAKING CHANGE:` |
 | `bump:minor` | New, backward-compatible features | `feat:` |
 | `bump:patch` | Backward-compatible bug fixes | `fix:` |
-| `bump:build` | Changes that do not affect runtime (CI, docs, configs) | `ci:` / `docs:` / `chore:` |
+| `bump:build` | Fourth number (`1.2.3` → `1.2.3.1`), for small rebuilds, CI, docs or configs | `ci:` / `docs:` / `chore:` |
 | `bump:none` | No version bump required | — |
 
-Choose one `bump:*` label. The calling repository maps `bump:patch`, `bump:minor` and `bump:major` to `patch`, `minor` and `major`. Map `bump:build` and `bump:none` to `build` and `none` to skip versioning, tags and publication. The reusable [`release.yml`](https://github.com/TriNodes/.github/blob/main/.github/workflows/release.yml) defaults to `patch` when the caller omits `bump`, so pass the mapped value explicitly.
+Choose one `bump:*` label. The calling repository maps `bump:patch`, `bump:minor` and `bump:major` to `patch`, `minor` and `major`. Map `bump:build` to `build`, which increments the fourth number (stored as `buildNumber` in `package.json`), and `bump:none` to `none` to skip versioning, tags and publication. The reusable [`release.yml`](https://github.com/TriNodes/.github/blob/main/.github/workflows/release.yml) defaults to `patch` when the caller omits `bump`, so pass the mapped value explicitly.
 
 ---
 
