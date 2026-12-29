@@ -28,7 +28,7 @@ on:
   workflow_call:
     inputs:
       bump:
-        description: Version increment (patch, minor, major) or skip publishing (build, none)
+        description: patch, minor, major, build (fourth number) or none (skip)
         type: string
         default: patch
       node_version:
@@ -46,7 +46,7 @@ permissions:
 jobs:
   release:
     name: Release
-    if: inputs.bump != 'build' && inputs.bump != 'none'
+    if: inputs.bump != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -64,8 +64,8 @@ jobs:
           BUMP: ${{ inputs.bump }}
         run: |
           case "$BUMP" in
-            patch|minor|major) ;;
-            *) echo "::error::bump must be patch, minor or major (got '$BUMP')"; exit 1 ;;
+            patch|minor|major|build) ;;
+            *) echo "::error::bump must be patch, minor, major or build (got '$BUMP')"; exit 1 ;;
           esac
 
       - uses: actions/checkout@v7
@@ -105,8 +105,16 @@ jobs:
           TARGET_BRANCH: ${{ inputs.ref || github.ref_name }}
         run: |
           set -e
-          npm version "$BUMP" --no-git-tag-version
-          new_version=$(node -p "require('./package.json').version")
+          if [ "$BUMP" = "build" ]; then
+            # 4th number: npm versions only have three, so it lives in "buildNumber"
+            build=$(node -p "(require('./package.json').buildNumber || 0) + 1")
+            npm pkg set buildNumber="$build" --json
+            new_version="$(node -p "require('./package.json').version").${build}"
+          else
+            npm version "$BUMP" --no-git-tag-version
+            npm pkg delete buildNumber
+            new_version=$(node -p "require('./package.json').version")
+          fi
           git commit -am "chore: bump version to ${new_version} [skip ci]"
 
           attempt=1
